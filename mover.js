@@ -47,6 +47,12 @@ javascript:(function () {
     }
 
     function processDuration(durationElement) {
+        // Prefer the YT player API: exact frozen position and total aired on live pages
+        const mp = document.getElementById('movie_player');
+        if (mp && typeof mp.getCurrentTime === 'function' && mp.getDuration() > 0) {
+            editTitle(formatSeconds(mp.getCurrentTime()));
+            return;
+        }
         const duration = durationElement.getAttribute('content');
         let [hours, minutes, seconds] = [0, 0, 0];
 
@@ -74,6 +80,13 @@ javascript:(function () {
         } else {
             editTitle(`LIVE`);
         }
+    }
+
+    function formatSeconds(s) {
+        s = Math.max(0, Math.floor(s));
+        const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+        const p = (n) => String(n).padStart(2, '0');
+        return h > 0 ? `${h}:${p(m)}:${p(sec)}` : `${m}:${p(sec)}`;
     }
 
     function editTitle(prefix) {
