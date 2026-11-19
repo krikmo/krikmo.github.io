@@ -8,7 +8,8 @@ javascript:(function () {
             const watchingNowElement = document.body.textContent.includes('watching now');
 
             const mp = document.getElementById('movie_player');
-            const livePos = (liveChatElement || watchingNowElement) && mp && typeof mp.getCurrentTime === 'function' && mp.getDuration() > 0;
+            const mpData = mp && typeof mp.getVideoData === 'function' ? mp.getVideoData() : null;
+            const livePos = mpData && mpData.isLive === true && mp.getDuration() > 0;
 
             if (getSelectedText()) {
                 editTitle(getSelectedText());
