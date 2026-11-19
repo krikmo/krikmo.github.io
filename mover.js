@@ -47,7 +47,6 @@ javascript:(function () {
     }
 
     function processDuration(durationElement) {
-        // Prefer the YT player API: exact frozen position and total aired on live pages
         const mp = document.getElementById('movie_player');
         if (mp && typeof mp.getCurrentTime === 'function' && mp.getDuration() > 0) {
             editTitle(formatSeconds(mp.getCurrentTime()));
