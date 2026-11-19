@@ -1,5 +1,6 @@
 javascript:(function () {
     let retryCount = 0;
+    let targetUrl = location.href;
 
     function mainLogic() {
         if (location.href.includes('youtube.com/watch?v=')) {
@@ -15,6 +16,7 @@ javascript:(function () {
                 editTitle(getSelectedText());
             } else if (livePos) {
                 editTitle(`${formatSeconds(mp.getCurrentTime())}`);
+                targetUrl = location.href + '&t=' + Math.floor(mp.getCurrentTime()) + 's';
             } else if (durationElement) {
                 processDuration(durationElement);
             } else if (liveChatElement || watchingNowElement) {
@@ -102,7 +104,7 @@ javascript:(function () {
     }
 
     function redirect() {
-        location = `https://krikmo.github.io/black.html#url:${encodeURIComponent(location.href)}?|title:${encodeURIComponent(document.title)}`;
+        location = `https://krikmo.github.io/black.html#url:${encodeURIComponent(targetUrl)}?|title:${encodeURIComponent(document.title)}`;
     }
 
     function getSelectedText() {
