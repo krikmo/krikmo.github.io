@@ -14,7 +14,7 @@ javascript:(function () {
             if (getSelectedText()) {
                 editTitle(getSelectedText());
             } else if (livePos) {
-                editTitle(`LIVE | ${formatSeconds(mp.getCurrentTime())}`);
+                editTitle(`${formatSeconds(mp.getCurrentTime())}`);
             } else if (durationElement) {
                 processDuration(durationElement);
             } else if (liveChatElement || watchingNowElement) {
