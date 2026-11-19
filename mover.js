@@ -7,8 +7,13 @@ javascript:(function () {
             const liveChatElement = document.querySelector('#live-chat-iframe');
             const watchingNowElement = document.body.textContent.includes('watching now');
 
+            const mp = document.getElementById('movie_player');
+            const livePos = (liveChatElement || watchingNowElement) && mp && typeof mp.getCurrentTime === 'function' && mp.getDuration() > 0;
+
             if (getSelectedText()) {
                 editTitle(getSelectedText());
+            } else if (livePos) {
+                editTitle(`LIVE | ${formatSeconds(mp.getCurrentTime())}`);
             } else if (durationElement) {
                 processDuration(durationElement);
             } else if (liveChatElement || watchingNowElement) {
