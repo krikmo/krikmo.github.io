@@ -16,7 +16,7 @@ javascript:(function () {
                 editTitle(getSelectedText());
             } else if (livePos) {
                 editTitle(`${formatSeconds(mp.getCurrentTime())}`);
-                targetUrl = (() => { const u = new URL(location.href); u.searchParams.delete('t'); u.searchParams.set('t', Math.floor(mp.getCurrentTime()) + 's'); return u.toString(); })();
+                stampUrl(mp.getCurrentTime());
             } else if (durationElement) {
                 processDuration(durationElement);
             } else if (liveChatElement || watchingNowElement) {
@@ -54,10 +54,18 @@ javascript:(function () {
         redirect();
     }
 
+    function stampUrl(secs) {
+        const u = new URL(location.href);
+        u.searchParams.delete('t');
+        u.searchParams.set('t', Math.floor(secs) + 's');
+        targetUrl = u.toString();
+    }
+
     function processDuration(durationElement) {
         const mp = document.getElementById('movie_player');
         if (mp && typeof mp.getCurrentTime === 'function' && mp.getDuration() > 0) {
             editTitle(formatSeconds(mp.getCurrentTime()));
+            stampUrl(mp.getCurrentTime());
             return;
         }
         const duration = durationElement.getAttribute('content');
