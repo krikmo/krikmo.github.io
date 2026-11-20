@@ -16,7 +16,7 @@ javascript:(function () {
                 editTitle(getSelectedText());
             } else if (livePos) {
                 editTitle(`${formatSeconds(mp.getCurrentTime())}`);
-                targetUrl = location.href.replace(/&t=\d+s?/g, '') + '&t=' + Math.floor(mp.getCurrentTime()) + 's';
+                targetUrl = (() => { const u = new URL(location.href); u.searchParams.delete('t'); u.searchParams.set('t', Math.floor(mp.getCurrentTime()) + 's'); return u.toString(); })();
             } else if (durationElement) {
                 processDuration(durationElement);
             } else if (liveChatElement || watchingNowElement) {
