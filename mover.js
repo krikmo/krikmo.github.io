@@ -1,13 +1,11 @@
 javascript:(function () {
     let retryCount = 0;
     let targetUrl = location.href;
+    let videoId = (location.pathname.match(/^\/live\/([\w-]+)/) || [])[1] || new URLSearchParams(location.search).get('v');
 
     function mainLogic() {
-        if (location.href.includes('youtube.com/watch?v=')) {
+        if (videoId) {
             const durationElement = document.querySelector('meta[itemprop=duration]');
-            const liveChatElement = document.querySelector('#live-chat-iframe');
-            const watchingNowElement = document.body.textContent.includes('watching now');
-
             const mp = document.getElementById('movie_player');
             const mpData = mp && typeof mp.getVideoData === 'function' ? mp.getVideoData() : null;
             const livePos = mpData && mpData.isLive === true && mp.getDuration() > 0;
@@ -15,32 +13,22 @@ javascript:(function () {
             if (getSelectedText()) {
                 editTitle(getSelectedText());
             } else if (livePos) {
-                editTitle(`${formatSeconds(mp.getCurrentTime())}`);
+                editTitle(formatSeconds(mp.getCurrentTime()));
                 stampUrl(mp.getCurrentTime());
             } else if (durationElement) {
                 processDuration(durationElement);
-            } else if (liveChatElement || watchingNowElement) {
-                editTitle(`LIVE`);
             } else if (retryCount < 3) {
                 retryCount++;
                 setTimeout(mainLogic, 2000);
                 return;
-            } else if (retryCount >= 3) {
+            } else if (document.querySelector('#live-chat-iframe') || document.body.textContent.includes('watching now')) {
+                editTitle(`LIVE`);
+            } else {
                 editTitle(``);
             }
         } else if (location.href.endsWith('/live')) {
             if (getSelectedText()) {
                 editTitle(getSelectedText());
-            } else {
-                editTitle(`LIVE`);
-            }
-        } else if (location.href.includes('/live/')) {
-            const durationElement = document.querySelector('meta[itemprop=duration]');
-
-            if (getSelectedText()) {
-                editTitle(getSelectedText());
-            } else if (durationElement) {
-                processDuration(durationElement);
             } else {
                 editTitle(`LIVE`);
             }
@@ -55,7 +43,8 @@ javascript:(function () {
     }
 
     function stampUrl(secs) {
-        const u = new URL(location.href);
+        const u = new URL('https://www.youtube.com/watch');
+        u.searchParams.set('v', videoId);
         u.searchParams.delete('t');
         u.searchParams.set('t', Math.floor(secs) + 's');
         targetUrl = u.toString();
