@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>black.html receiver saver</title>
     <style>
-        /* Version 1.8 */
+        /* Version 1.9 */
         body {
             background-color: #000;
             color: #fff;
@@ -69,6 +69,31 @@
     <div id="bottom-click"></div>
 
     <script>
+        // True for plain seconds, compound 1h2m3s forms and decimal values
+        function isTimeish(value) {
+            return /^(\d+(\.\d+)?[hms]?)+$/i.test(value.trim());
+        }
+
+        // Decides whether a new URL is only a partial edit of the current one
+        function isPartialEdit(oldUrl, newUrl) {
+            try {
+                const a = new URL(oldUrl), b = new URL(newUrl);
+                if (a.origin !== b.origin || a.pathname !== b.pathname) return false;
+                const ah = a.hash || '', bh = b.hash || '';
+                if (ah !== bh && (ah.includes('/') || bh.includes('/'))) return false;
+                const names = new Set([...a.searchParams.keys(), ...b.searchParams.keys()]);
+                for (const name of names) {
+                    const oval = a.searchParams.get(name), nval = b.searchParams.get(name);
+                    if (oval === nval) continue;
+                    if (oval !== null && !isTimeish(oval)) return false;
+                    if (nval !== null && !isTimeish(nval)) return false;
+                }
+                return true;
+            } catch (err) {
+                return false;
+            }
+        }
+
         // Page Initialization
         window.addEventListener("DOMContentLoaded", function () {
             const hashExists = window.location.hash;
@@ -183,15 +208,22 @@
                 }
             });
 
+            // Shared URL prompt that keeps the title on partial edits like timestamp changes
+            function promptForUrl() {
+                const currentUrl = document.getElementById("url").textContent;
+                const newUrl = prompt("New URL?", currentUrl);
+                if (newUrl !== null && newUrl.trim() !== "") {
+                    const currentTitle = document.getElementById("title").textContent;
+                    const keepTitle = currentTitle && currentTitle !== currentUrl && isPartialEdit(currentUrl, newUrl);
+                    updateFromHash(`url:${newUrl}?|title:${keepTitle ? currentTitle : newUrl}`);
+                }
+            }
+
             // Double-click Body for URL Prompt
             document.addEventListener("dblclick", function(event) {
                 if (event.target.id !== "title" && event.target.id !== "bottom-click") {
                     if (window.location.hash) {
-                        const currentUrl = document.getElementById("url").textContent;
-                        const newUrl = prompt("New URL?", currentUrl);
-                        if (newUrl !== null && newUrl.trim() !== "") {
-                            updateFromHash(`url:${newUrl}?|title:${newUrl}`);
-                        }
+                        promptForUrl();
                     } else {
                         const inputValue = document.getElementById("input-box").value;
                         if (inputValue) submitFromInput();
@@ -202,11 +234,7 @@
             // Click Bottom for URL Prompt
             document.getElementById("bottom-click").addEventListener("click", function() {
                 if (window.location.hash) {
-                    const currentUrl = document.getElementById("url").textContent;
-                    const newUrl = prompt("New URL?", currentUrl);
-                    if (newUrl !== null && newUrl.trim() !== "") {
-                        updateFromHash(`url:${newUrl}?|title:${newUrl}`);
-                    }
+                    promptForUrl();
                 } else {
                     const inputValue = document.getElementById("input-box").value;
                     if (inputValue) submitFromInput();
@@ -234,4 +262,3 @@
     </script>
 </body>
 </html>
-
