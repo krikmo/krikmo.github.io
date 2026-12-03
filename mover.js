@@ -1,45 +1,65 @@
 javascript:(function () {
-    let retryCount = 0;
+    let attempts = 0;
     let targetUrl = location.href;
     let videoId = (location.pathname.match(/^\/live\/([\w-]+)/) || [])[1] || new URLSearchParams(location.search).get('v');
 
     function mainLogic() {
         if (videoId) {
-            const durationElement = document.querySelector('meta[itemprop=duration]');
-            const mp = document.getElementById('movie_player');
-            const mpData = mp && typeof mp.getVideoData === 'function' ? mp.getVideoData() : null;
-            const livePos = mpData && mpData.isLive === true && mp.getDuration() > 0;
-
             if (getSelectedText()) {
                 editTitle(getSelectedText());
-            } else if (livePos) {
-                editTitle(formatSeconds(mp.getCurrentTime()));
-                stampUrl(mp.getCurrentTime());
-            } else if (durationElement) {
-                processDuration(durationElement);
-            } else if (retryCount < 3) {
-                retryCount++;
-                setTimeout(mainLogic, 2000);
-                return;
-            } else if (document.querySelector('#live-chat-iframe') || document.body.textContent.includes('watching now')) {
-                editTitle(`LIVE`);
+                redirect();
             } else {
-                editTitle(``);
+                grabTime();
             }
         } else if (location.href.endsWith('/live')) {
-            if (getSelectedText()) {
-                editTitle(getSelectedText());
-            } else {
-                editTitle(`LIVE`);
-            }
+            editTitle(getSelectedText() || 'LIVE');
+            redirect();
         } else {
-            if (getSelectedText()) {
-                editTitle(getSelectedText());
-            } else {
-                editTitle(``);
+            editTitle(getSelectedText());
+            redirect();
+        }
+    }
+
+    function grabTime() {
+        const mp = document.getElementById('movie_player');
+        const mpData = mp && typeof mp.getVideoData === 'function' ? mp.getVideoData() : null;
+        if (mp && mpData && typeof mp.getCurrentTime === 'function') {
+            const t = mp.getCurrentTime();
+            const known = typeof mp.getDuration === 'function' && mp.getDuration() > 0;
+            if (typeof t === 'number' && isFinite(t) && t >= 0 && (mpData.isLive === true || known)) {
+                editTitle(formatSeconds(t));
+                stampUrl(t);
+                redirect();
+                return;
             }
         }
-        redirect();
+        const v = document.querySelector('video.html5-main-video') || document.querySelector('video');
+        if (v && isFinite(v.currentTime) && v.currentTime > 0) {
+            editTitle(formatSeconds(v.currentTime));
+            stampUrl(v.currentTime);
+            redirect();
+            return;
+        }
+        const meta = document.querySelector('meta[itemprop=duration]');
+        if (meta) {
+            const secs = parseIsoDuration(meta.getAttribute('content'));
+            if (secs > 0) {
+                editTitle(formatSeconds(secs));
+                redirect();
+                return;
+            }
+        }
+        if (++attempts < 60) {
+            setTimeout(grabTime, 200);
+        } else {
+            editTitle(document.querySelector('#live-chat-iframe') ? 'LIVE' : '');
+            redirect();
+        }
+    }
+
+    function parseIsoDuration(iso) {
+        const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso || '');
+        return m ? (+(m[1] || 0)) * 3600 + (+(m[2] || 0)) * 60 + +(m[3] || 0) : 0;
     }
 
     function stampUrl(secs) {
@@ -48,42 +68,6 @@ javascript:(function () {
         u.searchParams.delete('t');
         u.searchParams.set('t', Math.floor(secs) + 's');
         targetUrl = u.toString();
-    }
-
-    function processDuration(durationElement) {
-        const mp = document.getElementById('movie_player');
-        if (mp && typeof mp.getCurrentTime === 'function' && mp.getDuration() > 0) {
-            editTitle(formatSeconds(mp.getCurrentTime()));
-            stampUrl(mp.getCurrentTime());
-            return;
-        }
-        const duration = durationElement.getAttribute('content');
-        let [hours, minutes, seconds] = [0, 0, 0];
-
-        const parseTime = (pattern) => {
-            const match = duration.match(pattern);
-            return match ? parseInt(match[1], 10) : 0;
-        };
-
-        hours = parseTime(/(\d+)H/);
-        minutes = parseTime(/(\d+)M/);
-        seconds = parseTime(/(\d+)S/);
-
-        minutes += Math.floor(seconds / 60);
-        seconds %= 60;
-        hours += Math.floor(minutes / 60);
-        minutes %= 60;
-
-        const formatTime = (time) => time.toString().padStart(2, '0');
-        const formattedDuration = hours > 0 ?
-            `${formatTime(hours)}:${formatTime(minutes)}:${formatTime(seconds)}` :
-            `${formatTime(minutes)}:${formatTime(seconds)}`;
-
-        if (formattedDuration !== '00:00') {
-            editTitle(formattedDuration);
-        } else {
-            editTitle(`LIVE`);
-        }
     }
 
     function formatSeconds(s) {
